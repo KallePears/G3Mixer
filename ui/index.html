@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G3 Mixer</title>
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-left">
+    <div class="status" id="status">
+      <span class="lamp" aria-hidden="true"></span>
+      <span id="status-text">Looking for the G3…</span>
+    </div>
+    <div class="status on" id="mic" role="status" hidden>
+      <span class="lamp" aria-hidden="true"></span>
+      <span id="mic-text"></span>
+    </div>
+  </div>
+  <button class="ghost cog" id="open-settings" aria-haspopup="dialog" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+</header>
+
+<div class="banner" id="arena-banner" hidden>
+  <p>Maono Arena is running, so G3 Mixer is standing by and won't touch your audio.</p>
+  <button id="close-arena">Close Arena</button>
+</div>
+<div class="banner" id="audio-banner" hidden>
+  <p>Windows audio isn't responding. G3 Mixer will keep retrying every second.</p>
+</div>
+
+<main class="layout">
+  <section class="console" id="console" aria-label="Faders"></section>
+
+  <aside class="deck" aria-label="Buttons and pads">
+        <div class="pad-grid" id="pad-grid">
+          <button type="button" class="key noise" id="noise-key" aria-pressed="false"><span>Noise Reduction</span><small id="noise-state">Off</small></button>
+          <button type="button" class="key monitor" id="monitor-key" aria-pressed="false"><span>Direct Monitoring</span><small id="monitor-state">Off</small></button>
+        </div>
+        <section class="now-playing" id="now-playing" aria-label="Now playing in TIDAL" hidden>
+          <div class="cover"><img id="np-cover" alt="" hidden></div>
+          <div class="np-info">
+            <strong id="np-title">Nothing playing</strong>
+            <span id="np-artist"></span>
+            <small id="np-album"></small>
+          </div>
+        </section>
+      </aside>
+</main>
+
+<div class="menu" id="move-menu" role="menu" hidden></div>
+<div class="pad-pop" id="pad-pop" role="dialog" aria-labelledby="pad-pop-title" hidden>
+  <h3 id="pad-pop-title">Pad 1</h3>
+  <label class="sr-only" for="pad-select">Action</label>
+  <select id="pad-select"></select>
+  <div class="pad-detail" id="pad-detail"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings">
+    <h2 id="settings-title">Settings</h2>
+    <div class="tabs" role="tablist" aria-label="Settings sections">
+      <button type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="true">Appearance</button>
+      <button type="button" role="tab" id="tab-output" aria-controls="panel-output" aria-selected="false" tabindex="-1">Default Audio Output</button>
+      <button type="button" role="tab" id="tab-lights" aria-controls="panel-lights" aria-selected="false" tabindex="-1">Lights</button>
+      <button type="button" role="tab" id="tab-advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1">Advanced</button>
+    </div>
+    <div class="panels">
+      <section class="panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
+        <label class="switch">
+          <input type="checkbox" id="dark">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>Dark mode</strong>
+            <small>Switches the window to a dark faceplate.</small>
+          </span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="show-levels">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>Show volume numbers</strong>
+            <small>Puts each fader's level above it.</small>
+          </span>
+        </label>
+      </section>
+      <section class="panel output" role="tabpanel" id="panel-output" aria-labelledby="tab-output" hidden>
+        <label class="switch">
+          <input type="checkbox" id="auto">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>Smart Switch</strong>
+            <small>Plays through the highest-ranked device that's connected.</small>
+          </span>
+        </label>
+        <ol class="devices" id="devices"></ol>
+        <p class="empty" id="devices-empty" hidden>No output devices found. Plug in output.</p>
+      </section>
+      <section class="panel lights" role="tabpanel" id="panel-lights" aria-labelledby="tab-lights" hidden>
+        <div class="row">
+          <label class="row-label" for="brightness">Brightness</label>
+          <div class="range">
+            <input type="range" id="brightness" min="0" max="100" step="1">
+            <output id="brightness-value" for="brightness"></output>
+          </div>
+        </div>
+        <h3>Mode lights</h3>
+        <div class="row">
+          <span class="row-label" id="ring-label">Light ring</span>
+          <div class="seg" role="radiogroup" aria-labelledby="ring-label" id="ring-mode"></div>
+        </div>
+        <div class="row" id="style-row">
+          <span class="row-label" id="style-label">Style</span>
+          <div class="seg" role="radiogroup" aria-labelledby="style-label" id="ring-style"></div>
+        </div>
+        <div class="row" id="ring-color-row">
+          <span class="row-label" id="ring-color-label">Ring color</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="ring-color-label" id="ring-color"></div>
+        </div>
+        <div class="row">
+          <span class="row-label" id="live-label">Live</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="live-label" id="color-live"></div>
+        </div>
+        <div class="row">
+          <span class="row-label" id="personal-label">Personal</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="personal-label" id="color-personal"></div>
+        </div>
+        <div class="row">
+          <span class="row-label" id="chat-label">Chat</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="chat-label" id="color-chat"></div>
+        </div>
+        <h3>Mute buttons</h3>
+        <div class="row">
+          <span class="row-label" id="muted-label">Muted</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="muted-label" id="color-muted"></div>
+        </div>
+        <div class="row">
+          <span class="row-label" id="unmuted-label">Not muted</span>
+          <div class="swatches" role="radiogroup" aria-labelledby="unmuted-label" id="color-unmuted"></div>
+        </div>
+        <h3>Pad lights</h3>
+        <div class="row">
+          <span class="row-label" id="keys-label">Noise and monitor keys when off</span>
+          <div class="seg" role="radiogroup" aria-labelledby="keys-label" id="keys-off"></div>
+        </div>
+      </section>
+      <section class="panel" role="tabpanel" id="panel-advanced" aria-labelledby="tab-advanced" hidden>
+        <div class="setting">
+          <strong>Reset app routing</strong>
+          <button type="button" id="reset-routing">Reset routing</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="login">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>Start with Windows</strong>
+            <small>Always opens in system tray.</small>
+          </span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="presence">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>TidalRPH</strong>
+            <small>Shows what's playing in TIDAL as your Discord status.</small>
+          </span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="scaling">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">
+            <strong>Window Scaling (Beta)</strong>
+            <small>Lets you resize and maximize the window. Everything scales with it.</small>
+          </span>
+        </label>
+      </section>
+    </div>
+    <button class="primary" value="close">Done</button>
+  </form>
+</dialog>
+
+<template id="strip-template">
+  <section class="strip">
+    <span class="rest" role="img" aria-label="Default fader" title="Default: plays every app that isn't on another fader" hidden></span>
+    <input class="name" maxlength="16" aria-label="Fader name" spellcheck="false">
+    <output class="readout">0</output>
+    <div class="fader" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100">
+      <div class="slot" aria-hidden="true"><div class="cap"></div></div>
+      <div class="ladder" aria-hidden="true"></div>
+    </div>
+    <button class="mute" aria-pressed="false">Mute</button>
+    <div class="tray">
+      <ul class="apps"></ul>
+    </div>
+  </section>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>
